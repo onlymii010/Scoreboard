@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Scoreboard Controller & Timer</title>
+    <style>
+        body { font-family: sans-serif; background: #222; color: #eee; padding: 20px; }
+        .control-panel { max-width: 500px; margin: auto; background: #333; padding: 20px; border-radius: 8px; }
+        .group { margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #444; padding-bottom: 10px; }
+        .timer-section { background: #444; padding: 15px; border-radius: 5px; margin-bottom: 20px; }
+        button { padding: 10px; cursor: pointer; border: none; border-radius: 4px; color: white; }
+        .btn-update { background: #007bff; width: 100%; font-weight: bold; }
+        .btn-timer { background: #28a745; }
+        .btn-stop { background: #dc3545; }
+        input { width: 60px; padding: 5px; text-align: center; background: #555; border: 1px solid #666; color: white; }
+        #timeInput { width: 80px; }
+    </style>
+</head>
+<body>
+    <div class="control-panel">
+        <!-- Timer Sektion -->
+        <div class="timer-section">
+            <h3>⏱ Zeit-Steuerung</h3>
+            <div class="group">
+                <input type="text" id="timeInput" value="15:00" placeholder="MM:SS">
+                <div>
+                    <button class="btn-timer" onclick="startTimer()">Start</button>
+                    <button class="btn-stop" onclick="stopTimer()">Stop</button>
+                    <button onclick="resetTimer()" style="background: #666;">Reset</button>
+                </div>
+            </div>
+            <div style="text-align: center; font-size: 1.2em; color: #ffcc00;">
+                Status: <span id="timerStatus">Bereit</span>
+            </div>
+        </div>
+
+        <!-- Spiel-Daten Sektion -->
+        <h3>📊 Spiel-Daten</h3>
+        <div class="group">
+            <label>Home Score:</label>
+            <input type="number" id="home" value="0">
+        </div>
+        <div class="group">
+            <label>Guest Score:</label>
+            <input type="number" id="guest" value="0">
+        </div>
+        <div class="group">
+            <label>Quarter:</label>
+            <input type="number" id="qtr" value="1">
+        </div>
+        <div class="group">
+            <label>Down / To Go / On:</label>
+            <div>
+                <input type="number" id="down" value="1" title="Down">
+                <input type="number" id="togo" value="0" title="To Go">
+                <input type="number" id="on" value="0" title="On Yard">
+            </div>
+        </div>
+        <button class="btn-update" onclick="sendDataUpdate()">MANUELLES UPDATE (Punkte/Qtr)</button>
+    </div>
+
+    <!-- Socket.IO Client einbinden -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let timerInterval = null;
+        let totalSeconds = 900; // Standard 15 Minuten
+
+        // Zeit-Funktionen
+        function updateTimerDisplay() {
+            const mins = Math.floor(totalSeconds / 60);
+            const secs = totalSeconds % 60;
+            const timeStr = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            document.getElementById('timeInput').value = timeStr;
+            
+            // Automatisch an Scoreboard senden
+            sendDataUpdate();
+        }
+
+        function startTimer() {
+            if (timerInterval) return;
+            
+            // Zeit aus Input parsen (falls manuell geändert)
+            const parts = document.getElementById('timeInput').value.split(':');
+            if(parts.length === 2) {
+                totalSeconds = parseInt(parts[0]) * 60 + parseInt(parts[1]);
+            }
+
+            document.getElementById('timerStatus').innerText = "Läuft...";
+            timerInterval = setInterval(() => {
+                if (totalSeconds > 0) {
+                    totalSeconds--;
+                    updateTimerDisplay();
+                } else {
+                    stopTimer();
+                    document.getElementById('timerStatus').innerText = "Zeit abgelaufen!";
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            document.getElementById('timerStatus').innerText = "Gestoppt";
+        }
+
+        function resetTimer() {
+            stopTimer();
+            totalSeconds = 900;
+            updateTimerDisplay();
+            document.getElementById('timerStatus').innerText = "Resetet";
+        }
+
+        // Haupt-Update Funktion
+        function sendDataUpdate() {
+            const data = {
+                type: 'update',
+                home: document.getElementById('home').value,
+                guest: document.getElementById('guest').value,
+                time: document.getElementById('timeInput').value,
+                qtr: document.getElementById('qtr').value,
+                down: document.getElementById('down').value,
+                toGo: document.getElementById('togo').value,
+                on: document.getElementById('on').value
+            };
+            socket.emit('update_score', data);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Digital Scoreboard Display</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap');
+        body { background-color: #000; color: white; font-family: 'Orbitron', sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .board { background: #111; border: 5px solid #333; padding: 20px; width: 800px; position: relative; border-radius: 10px; box-shadow: 0 0 50px rgba(255,0,0,0.2); }
+        .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .labels { font-size: 24px; text-transform: uppercase; }
+        .score { font-size: 100px; color: #ff0000; text-shadow: 0 0 20px #ff0000; }
+        .timer { font-size: 80px; color: #ffcc00; text-shadow: 0 0 15px #ffcc00; }
+        .center-info { text-align: center; margin-top: -20px; }
+        .qtr { color: #ffcc00; font-size: 30px; }
+        .divider { border-bottom: 3px solid #eee; margin: 20px 0; }
+        .bottom-row { display: flex; justify-content: space-around; font-size: 20px; color: #ff0000; text-shadow: 0 0 10px #ff0000; }
+        .val { font-size: 45px; display: block; }
+    </style>
+</head>
+<body>
+    <div class="board">
+        <div class="top-row">
+            <div style="text-align: center;"><span class="labels">Home</span><div id="homeScore" class="score">00</div></div>
+            <div id="timer" class="timer">00:00</div>
+            <div style="text-align: center;"><span class="labels">Guest</span><div id="guestScore" class="score">00</div></div>
+        </div>
+        <div class="center-info">
+            <span class="qtr">QTR. <span id="qtrVal" style="font-size: 50px;">1</span></span>
+        </div>
+        <div class="divider"></div>
+        <div class="bottom-row">
+            <div>DOWN <span id="downVal" class="val">1</span></div>
+            <div>TO GO <span id="toGoVal" class="val">00</span></div>
+            <div>ON <span id="onVal" class="val">00</span></div>
+        </div>
+    </div>
+
+    <!-- Socket.IO Client einbinden -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        socket.on('update_score', (d) => {
+            if(d.type === 'update') {
+                document.getElementById('homeScore').innerText = d.home.toString().padStart(2, '0');
+                document.getElementById('guestScore').innerText = d.guest.toString().padStart(2, '0');
+                document.getElementById('timer').innerText = d.time;
+                document.getElementById('qtrVal').innerText = d.qtr;
+                document.getElementById('downVal').innerText = d.down;
+                document.getElementById('toGoVal').innerText = d.toGo.toString().padStart(2, '0');
+                document.getElementById('onVal').innerText = d.on.toString().padStart(2, '0');
+            }
+        });
+    </script>
+</body>
+</html>
